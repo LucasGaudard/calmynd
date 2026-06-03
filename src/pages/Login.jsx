@@ -1,6 +1,53 @@
-import { Input } from "@/components/ui/input"
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { Input } from "@/components/ui/input";
+
+import api from "@/services/api";
 
 function Login() {
+  const navigate = useNavigate();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+
+    try {
+      setLoading(true);
+
+      const response = await api.post("/auth/login", {
+        email,
+        password,
+      });
+
+      // Salva token
+      localStorage.setItem("token", response.data.token);
+
+      // Salva usuário
+      localStorage.setItem(
+        "user",
+        JSON.stringify(response.data.user)
+      );
+
+      // Redireciona
+      navigate("/dashboard");
+
+    } catch (error) {
+      console.log(error);
+
+      alert(
+        error.response?.data?.message ||
+        "Erro ao fazer login"
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-zinc-950 flex items-center justify-center px-6">
 
@@ -18,7 +65,10 @@ function Login() {
           </p>
         </div>
 
-        <form className="flex flex-col gap-5">
+        <form
+          onSubmit={handleLogin}
+          className="flex flex-col gap-5"
+        >
 
           <div>
             <label className="text-sm text-zinc-400 mb-2 block">
@@ -29,6 +79,9 @@ function Login() {
               type="email"
               placeholder="you@example.com"
               className="bg-zinc-950 border-zinc-800 text-white"
+
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </div>
 
@@ -41,20 +94,25 @@ function Login() {
               type="password"
               placeholder="••••••••"
               className="bg-zinc-950 border-zinc-800 text-white"
+
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
           </div>
 
           <button
-            className="bg-violet-600 hover:bg-violet-700 transition rounded-xl p-3 font-semibold text-white mt-4"
+            type="submit"
+            disabled={loading}
+            className="bg-violet-600 hover:bg-violet-700 transition rounded-xl p-3 font-semibold text-white mt-4 disabled:opacity-50"
           >
-            Sign In
+            {loading ? "Loading..." : "Sign In"}
           </button>
 
         </form>
 
       </div>
     </div>
-  )
+  );
 }
 
-export default Login
+export default Login;
